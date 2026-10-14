@@ -4,7 +4,16 @@
 \alias{pg_pred}
 \title{Ensemble predictions at new locations}
 \usage{
-pg_pred(pg_fit, X, space_id, coords, model_est, model_sd, debug = FALSE)
+pg_pred(
+  pg_fit,
+  X,
+  space_id,
+  coords,
+  model_est,
+  model_sd,
+  n_iter = NULL,
+  debug = FALSE
+)
 }
 \arguments{
 \item{pg_fit}{Ensemble fit object created with pg_ensemble()}
@@ -27,6 +36,10 @@ order as pg_fit$model_names.}
 deviations (N_pred x M). Columns are paired with model_est
 positionally; its column names, if any, are ignored. Any reordering
 applied to model_est is applied to model_sd as well.}
+
+\item{n_iter}{Number of stored MCMC iterations to use. Must be <= the
+number of post-burn, post-thin iterations in pg_fit. Defaults to all
+of them.}
 
 \item{debug}{If TRUE, also return the intermediary kriged surfaces used
 internally: the stick-breaking logits (logit1, ..., logit(M-1)) and,

@@ -12,6 +12,9 @@
 #' @param space_id Spatial location ID vector (N_pred)
 #' @param coords Matrix of prediction x y coordinates, with
 #'   colnames(coords) == c("x", "y"), (N_pred, 2)
+#' @param n_iter Number of stored MCMC iterations to use. Must be <= the
+#'   number of post-burn, post-thin iterations in pg_fit. Defaults to all
+#'   of them.
 #' @param debug If TRUE, also return draws of the kriged stick-breaking
 #'   logits. Default FALSE.
 #'
@@ -31,7 +34,8 @@
 #' # pg_weight_pred()
 #'
 #' @export
-pg_weight_pred <- function(pg_fit, X, space_id, coords, debug = FALSE) {
+pg_weight_pred <- function(pg_fit, X, space_id, coords, 
+                           n_iter = NULL, debug = FALSE) {
     X_pred <- as.matrix(X)
     X_obs <- pg_fit$X
     psi <- pg_fit$psi
@@ -51,8 +55,20 @@ pg_weight_pred <- function(pg_fit, X, space_id, coords, debug = FALSE) {
     pred_locs <- pred_locs[order(pred_locs$space_id), ]
 
     M <- dim(psi)[1] + 1
-    n_iter <- dim(psi)[3]
+    n_iter_all <- dim(psi)[3]
     n_pred <- nrow(pred_locs)
+
+    if (is.null(n_iter)) {
+        n_iter <- n_iter_all
+    }
+    if (!is.numeric(n_iter) || length(n_iter) != 1 || n_iter < 1) {
+        stop("'n_iter' must be a positive numeric scalar.")
+    }
+    n_iter <- as.integer(n_iter)
+    if (n_iter > n_iter_all) {
+        stop("'n_iter' must be less than or equal to the number of stored ",
+             "iterations in pg_fit (", n_iter_all, ").")
+    }
 
     if (nrow(X_pred) != n_pred) {
         stop("X must have one row per unique prediction location (", n_pred,
@@ -240,6 +256,9 @@ pg_weight_pred <- function(pg_fit, X, space_id, coords, debug = FALSE) {
 #'   deviations (N_pred x M). Columns are paired with model_est
 #'   positionally; its column names, if any, are ignored. Any reordering
 #'   applied to model_est is applied to model_sd as well.
+#' @param n_iter Number of stored MCMC iterations to use. Must be <= the
+#'   number of post-burn, post-thin iterations in pg_fit. Defaults to all
+#'   of them.
 #' @param debug If TRUE, also return the intermediary kriged surfaces used
 #'   internally: the stick-breaking logits (logit1, ..., logit(M-1)) and,
 #'   for an intercept fit, the spatial intercept (delta, delta_sd).
@@ -256,7 +275,8 @@ pg_weight_pred <- function(pg_fit, X, space_id, coords, debug = FALSE) {
 #' # pg_pred()
 #'
 #' @export
-pg_pred <- function(pg_fit, X, space_id, coords, model_est, model_sd, debug = FALSE) {
+pg_pred <- function(pg_fit, X, space_id, coords, model_est, model_sd,
+                    n_iter = NULL, debug = FALSE) {
     model_names <- pg_fit$model_names
 
     aligned <- align_est_sd(model_est, model_sd, model_names = model_names)
@@ -272,6 +292,7 @@ pg_pred <- function(pg_fit, X, space_id, coords, model_est, model_sd, debug = FA
         X = X,
         space_id = space_id,
         coords = coords,
+        n_iter = n_iter,
         debug = debug
     )
 

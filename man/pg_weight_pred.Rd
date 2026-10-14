@@ -4,7 +4,7 @@
 \alias{pg_weight_pred}
 \title{Predict spatially-varying ensemble weights at new locations}
 \usage{
-pg_weight_pred(pg_fit, X, space_id, coords, debug = FALSE)
+pg_weight_pred(pg_fit, X, space_id, coords, n_iter = NULL, debug = FALSE)
 }
 \arguments{
 \item{pg_fit}{Ensemble fit object created with pg_ensemble()}
@@ -16,6 +16,10 @@ location, ordered by space_id}
 
 \item{coords}{Matrix of prediction x y coordinates, with
 colnames(coords) == c("x", "y"), (N_pred, 2)}
+
+\item{n_iter}{Number of stored MCMC iterations to use. Must be <= the
+number of post-burn, post-thin iterations in pg_fit. Defaults to all
+of them.}
 
 \item{debug}{If TRUE, also return draws of the kriged stick-breaking
 logits. Default FALSE.}
