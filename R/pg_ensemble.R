@@ -145,9 +145,8 @@ pg_ensemble <- function(
 
     #weights_all[, , 1] <- matrix(1/M, nrow = M, ncol = S)
 
-    #psi1 <- matrix(0, nrow = S, ncol = n_iter)
-    #psi2 <- matrix(0, nrow = S, ncol = n_iter)
     psi <- array(0, dim = c(M - 1, S, n_iter))
+    u <- array(0, dim = c(M - 1, S, n_iter))
 
     # initialize psi/weights at empirical probabilities, or at psi_init
     if (is.null(psi_init)) {
@@ -182,6 +181,11 @@ pg_ensemble <- function(
     tau2[1] <- 1
     tau2_a <- 0.001
     tau2_b <- 0.001
+
+    tau2_eps <- rep(0, n_iter)
+    tau2_eps[1] <- 1
+    tau2_eps_a <- 0.001
+    tau2_eps_b <- 0.001
 
     rho <- rep(0, n_iter)
     rho[1] <- 20
@@ -364,71 +368,70 @@ pg_ensemble <- function(
 
         MMM <- matrix(0, nrow = M - 1, ncol = S)
         for (j in 1:(M - 1)) {
-            mu_j <- as.numeric(X %*% betas[j, , i - 1])
+            mu_j <- as.numeric(X %*% betas[j, , i - 1]) + u[j, , i - 1]
+            prec_j <- pg_vars[j, ] + 1 / tau2_eps[i - 1]
+            MMM[j, ] <- (k_z[j, ] + mu_j / tau2_eps[i - 1]) / prec_j
+            psi[j, , i] <- stats::rnorm(S, MMM[j, ], sqrt(1 / prec_j))
+        }
+
+        #draw u, the spatial component of psi
+        if (!nngp) {
+            V_u <- solve(diag(1 / tau2_eps[i - 1], S) + covar_inv)
+        }
+        for (j in 1:(M - 1)) {
+            resid_j <- psi[j, , i] - as.numeric(X %*% betas[j, , i - 1])
             if (!nngp) {
-                omega <- diag(pg_vars[j, ])
-                Sigma <- solve(omega + covar_inv)
-                MMM[j, ] <- Sigma %*% (k_z[j, ] + covar_inv %*% mu_j)
-                psi[j, , i] <- t(mvtnorm::rmvnorm(n = 1, mean = MMM[j, ], sigma = Sigma))
+                m_u <- V_u %*% (resid_j / tau2_eps[i - 1])
+                u[j, , i] <- t(mvtnorm::rmvnorm(n = 1, mean = m_u, sigma = V_u))
             } else {
-                psi_ord <- mcmc_draw_psi_nngp(
-                    psi_k = psi[j, ord, i - 1],
-                    mu_k = mu_j[ord],
-                    kappa_k = k_z[j, ord],
-                    omega_k = pg_vars[j, ord],
+                u_ord <- mcmc_draw_u_nngp(
+                    u_k = u[j, ord, i - 1],
+                    lik_prec = rep(1 / tau2_eps[i - 1], S),
+                    lik_lin = resid_j[ord] / tau2_eps[i - 1],
                     neighbors = neighbors,
                     neighbors_inverse = neighbors_inverse,
                     pos_in_neighbors = pos_in_neighbors,
                     B_s = BF$B,
                     F_s = F_scaled
                     )
-                psi[j, , i] <- psi_ord[rord]
+                u[j, , i] <- u_ord[rord]
             }
         }
 
 
         #update betas
-        #X' C^{-1} X does not depend on j, so form it once
-        if (!nngp) {
-            XtCinvX <- t(X) %*% covar_inv %*% X
-        } else {
-            Cinv_X <- apply(X_ord, 2, function(v) {
-                nngp_precision_multiply(v, BF$B, F_scaled, neighbors)
-            })
-            Cinv_X <- matrix(Cinv_X, nrow = S)
-            XtCinvX <- crossprod(X_ord, Cinv_X)
-        }
-        var_beta <- solve(XtCinvX + diag(1 / beta_prior_var, P))
+        #X' X / tau2_eps does not depend on j, so form it once
+        var_beta <- solve(crossprod(X) / tau2_eps[i - 1] +
+                          diag(1 / beta_prior_var, P))
 
         for (j in 1:(M - 1)) {
-            if (!nngp) {
-                XtCinv_psi <- t(X) %*% (covar_inv %*% psi[j, , i])
-            } else {
-                Cinv_psi <- nngp_precision_multiply(psi[j, ord, i], BF$B,
-                                                    F_scaled, neighbors)
-                XtCinv_psi <- crossprod(X_ord, Cinv_psi)
-            }
-            mean_beta <- var_beta %*% XtCinv_psi
+            XtY <- crossprod(X, psi[j, , i] - u[j, , i]) / tau2_eps[i - 1]
+            mean_beta <- var_beta %*% XtY
             betas[j, , i] <- t(mvtnorm::rmvnorm(n = 1, mean = mean_beta, sigma = var_beta))
-
         }
 
         
-        #update tau
+        #update tau2 (spatial variance of u) and tau2_eps (nugget)
         SSS <- 0
+        SSS_eps <- 0
         for (j in 1:(M - 1)) {
-            resid_j <- psi[j, , i] - as.numeric(X %*% betas[j, , i])
+            u_j <- u[j, , i]
             if (!nngp) {
-                SSS_j <- t(resid_j) %*% K_unit_inv %*% resid_j
+                SSS_j <- t(u_j) %*% K_unit_inv %*% u_j
             } else {
-                SSS_j <- nngp_quadform(resid_j[ord], BF$B, BF$F, neighbors)
+                SSS_j <- nngp_quadform(u_j[ord], BF$B, BF$F, neighbors)
             }
             SSS <- SSS + SSS_j
+
+            eps_j <- psi[j, , i] - as.numeric(X %*% betas[j, , i]) - u_j
+            SSS_eps <- SSS_eps + sum(eps_j^2)
         }
         SSS <- SSS / 2
-
+        SSS_eps <- SSS_eps / 2
 
         tau2[i] <- 1 / stats::rgamma(1, (S * (M - 1)) / 2 + tau2_a, SSS + tau2_b)
+        tau2_eps[i] <- 1 / stats::rgamma(1, (S * (M - 1)) / 2 + tau2_eps_a,
+                                         SSS_eps + tau2_eps_b)
 
         #update rho
         rho_prop <- stats::rlnorm(1, log(rho[i - 1]), rho_step)
@@ -447,7 +450,7 @@ pg_ensemble <- function(
         lik_curr <- 0
         lik_prop <- 0
         for (j in 1:(M - 1)) {
-            resid_j <- psi[j, , i] - as.numeric(X %*% betas[j, , i])
+            resid_j <- u[j, , i]
             if (!nngp) {
                 lik_curr <- lik_curr + mvtnorm::dmvnorm(resid_j, rep(0, S), SSS_curr, log = TRUE)
                 lik_prop <- lik_prop + mvtnorm::dmvnorm(resid_j, rep(0, S), SSS_prop, log = TRUE)
@@ -500,7 +503,9 @@ pg_ensemble <- function(
             weights_all = weights_all[, , keep, drop = FALSE], 
             psi = psi[, , keep, drop = FALSE], 
             betas = betas[, , keep, drop = FALSE], 
+            u = u[, , keep, drop = FALSE],
             tau2 = tau2[keep], 
+            tau2_eps = tau2_eps[keep],
             rho = rho[keep],
             intercept = intercept,
             delta = delta[, keep, drop = FALSE],

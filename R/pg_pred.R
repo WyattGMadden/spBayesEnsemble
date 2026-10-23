@@ -1,10 +1,12 @@
 #' Predict spatially-varying ensemble weights at new locations
 #'
-#' Kriges the latent stick-breaking GPs (psi) from a fitted ensemble object
-#' to new locations and returns posterior draws of the ensemble weights, one
-#' draw per stored MCMC iteration. For intercept fits, the shared spatial
-#' intercept (delta) is kriged from the same iteration, so weight and delta
-#' draws are aligned by iteration.
+#' Kriges the latent spatial component (u) of the stick-breaking logits from a
+#' fitted ensemble object to new locations, adds the regression mean X beta,
+#' and returns posterior draws of the ensemble weights, one draw per stored
+#' MCMC iteration. The location-specific nugget is not included, since its
+#' expectation at an unobserved location is zero. For intercept fits, the
+#' shared spatial intercept (delta) is kriged from the same iteration, so
+#' weight and delta draws are aligned by iteration.
 #'
 #' @param pg_fit Ensemble fit object created with pg_ensemble()
 #' @param X Matrix of covariates (S_pred x P), one row per unique prediction
@@ -15,6 +17,11 @@
 #' @param n_iter Number of stored MCMC iterations to use. Must be <= the
 #'   number of post-burn, post-thin iterations in pg_fit. Defaults to all
 #'   of them.
+#' @param include_nugget If TRUE (default), the location-specific nugget is
+#'   drawn and added to the kriged logits, giving the full predictive
+#'   distribution of the weights at a new location. If FALSE, only the
+#'   regression mean plus the kriged spatial component is used, which gives a
+#'   smoother weight surface for mapping.
 #' @param debug If TRUE, also return draws of the kriged stick-breaking
 #'   logits. Default FALSE.
 #'
@@ -35,10 +42,17 @@
 #'
 #' @export
 pg_weight_pred <- function(pg_fit, X, space_id, coords, 
-                           n_iter = NULL, debug = FALSE) {
+                           n_iter = NULL, include_nugget = TRUE,
+                           debug = FALSE) {
     X_pred <- as.matrix(X)
-    X_obs <- pg_fit$X
     psi <- pg_fit$psi
+    u <- pg_fit$u
+    tau2_eps <- pg_fit$tau2_eps
+    if (is.null(u) || is.null(tau2_eps)) {
+        stop("pg_fit has no u or tau2_eps component. It was produced by a ",
+             "version of pg_ensemble() without the nugget; refit before ",
+             "predicting.")
+    }
     betas <- pg_fit$betas
     tau2 <- pg_fit$tau2
     rho <- pg_fit$rho
@@ -97,8 +111,7 @@ pg_weight_pred <- function(pg_fit, X, space_id, coords,
             coords_pred = coords_pred,
             neighbors = neighbors_pred
             )
-        X_obs_ord <- X_obs[ord, , drop = FALSE]
-        S_train <- nrow(X_obs_ord)
+        S_train <- nrow(locs)
     }
 
     intercept <- isTRUE(pg_fit$intercept)
@@ -124,11 +137,15 @@ pg_weight_pred <- function(pg_fit, X, space_id, coords,
             sigma12 <- tau2[t] * cov_kern(distance = distmat_obs_preds, theta = rho[t])
             sigma22 <- tau2[t] * cov_kern(distance = distmat_obs, theta = rho[t])
             A <- sigma12 %*% solve(sigma22)
+
             kriged_var_pred <- pmax(tau2[t] - rowSums(A * sigma12), 0)
+            if (include_nugget) {
+                kriged_var_pred <- kriged_var_pred + tau2_eps[t]
+            }
 
             for (j in 1:(M - 1)) {
                 kriged_mu_pred <- as.vector(X_pred %*% betas[j, , t]) +
-                    A %*% (psi[j, , t] - as.vector(X_obs %*% betas[j, , t]))
+                    A %*% u[j, , t]
 
                 mu_pred_mat[, j] <- stats::rnorm(n_pred, kriged_mu_pred, sqrt(kriged_var_pred))
             }
@@ -149,12 +166,12 @@ pg_weight_pred <- function(pg_fit, X, space_id, coords,
 
         } else {
 
-            psi_t <- psi_slice(psi, t, M - 1)
+            u_t <- psi_slice(u, t, M - 1)
             beta_t <- beta_slice(betas, t, M - 1)
 
             krige_psi <- nngp_krige(
-                field_ord = psi_t[ord, , drop = FALSE],
-                mu_ord = X_obs_ord %*% beta_t,
+                field_ord = u_t[ord, , drop = FALSE],
+                mu_ord = matrix(0, nrow = S_train, ncol = M - 1),
                 mu_pred = X_pred %*% beta_t,
                 tau = tau2[t],
                 theta = rho[t],
@@ -162,8 +179,13 @@ pg_weight_pred <- function(pg_fit, X, space_id, coords,
                 dist_matrices_pred = dist_matrices_pred,
                 cov_kern = cov_kern
                 )
+
             kriged_mu_pred <- krige_psi$mean
             kriged_var_pred <- krige_psi$var
+            if (include_nugget) {
+                kriged_var_pred <- kriged_var_pred + tau2_eps[t]
+            }
+
             mu_pred_mat <- stats::rnorm(
                 n_pred * (M - 1), 
                 kriged_mu_pred, 
@@ -259,6 +281,11 @@ pg_weight_pred <- function(pg_fit, X, space_id, coords,
 #' @param n_iter Number of stored MCMC iterations to use. Must be <= the
 #'   number of post-burn, post-thin iterations in pg_fit. Defaults to all
 #'   of them.
+#' @param include_nugget If TRUE (default), the location-specific nugget is
+#'   drawn and added to the kriged logits, giving the full predictive
+#'   distribution of the weights at a new location. If FALSE, only the
+#'   regression mean plus the kriged spatial component is used, which gives a
+#'   smoother weight surface for mapping.
 #' @param debug If TRUE, also return the intermediary kriged surfaces used
 #'   internally: the stick-breaking logits (logit1, ..., logit(M-1)) and,
 #'   for an intercept fit, the spatial intercept (delta, delta_sd).
@@ -276,7 +303,8 @@ pg_weight_pred <- function(pg_fit, X, space_id, coords,
 #'
 #' @export
 pg_pred <- function(pg_fit, X, space_id, coords, model_est, model_sd,
-                    n_iter = NULL, debug = FALSE) {
+                    n_iter = NULL, include_nugget = TRUE, debug = FALSE) {
+
     model_names <- pg_fit$model_names
 
     aligned <- align_est_sd(model_est, model_sd, model_names = model_names)
@@ -293,6 +321,7 @@ pg_pred <- function(pg_fit, X, space_id, coords, model_est, model_sd,
         space_id = space_id,
         coords = coords,
         n_iter = n_iter,
+        include_nugget = include_nugget,
         debug = debug
     )
 

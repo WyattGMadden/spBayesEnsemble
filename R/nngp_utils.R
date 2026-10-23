@@ -260,18 +260,6 @@ nngp_ImB <- function(v, B_s, neighbors) {
     out
 }
 
-#' t(I - B) %*% v, for v in NNGP order
-#' @noRd
-nngp_ImBt <- function(v, B_s, neighbors) {
-    out <- as.numeric(v)
-    for (s in seq_along(v)) {
-        nb <- neighbors[[s]]
-        if (length(nb) > 0) {
-            out[nb] <- out[nb] - B_s[[s]] * v[s]
-        }
-    }
-    out
-}
 
 #' Quadratic form r' C^{-1} r under the NNGP
 #'
@@ -283,11 +271,6 @@ nngp_quadform <- function(resid, B_s, F_s, neighbors) {
     sum(r_tilde^2 / F_s)
 }
 
-#' C^{-1} %*% v under the NNGP, for v in NNGP order
-#' @noRd
-nngp_precision_multiply <- function(v, B_s, F_s, neighbors) {
-    nngp_ImBt(nngp_ImB(v, B_s, neighbors) / F_s, B_s, neighbors)
-}
 
 #' NNGP log density of a mean-zero residual vector under C = tau * K
 #'
@@ -392,15 +375,20 @@ mcmc_draw_nngp_effect <- function(effect,
     effect
 }
 
-#' Sequential Gibbs update of psi_k, Polya-Gamma likelihood with NNGP prior
+
+#' Sequential Gibbs update of u_k, Gaussian likelihood with NNGP prior
+#'
+#' The likelihood layer is psi_k | u_k ~ N(X beta_k + u_k, tau2_eps I), so
+#' lik_prec is 1 / tau2_eps at every location and lik_lin is
+#' (psi_k - X beta_k) / tau2_eps. The prior is zero mean.
 #' @noRd
-mcmc_draw_psi_nngp <- function(psi_k, mu_k, kappa_k, omega_k,
-                               neighbors, neighbors_inverse, pos_in_neighbors,
-                               B_s, F_s) {
-    mcmc_draw_nngp_effect(effect = psi_k,
-                          mu = mu_k,
-                          lik_prec = omega_k,
-                          lik_lin = kappa_k,
+mcmc_draw_u_nngp <- function(u_k, lik_prec, lik_lin,
+                             neighbors, neighbors_inverse, pos_in_neighbors,
+                             B_s, F_s) {
+    mcmc_draw_nngp_effect(effect = u_k,
+                          mu = rep(0, length(u_k)),
+                          lik_prec = lik_prec,
+                          lik_lin = lik_lin,
                           neighbors = neighbors,
                           neighbors_inverse = neighbors_inverse,
                           pos_in_neighbors = pos_in_neighbors,
