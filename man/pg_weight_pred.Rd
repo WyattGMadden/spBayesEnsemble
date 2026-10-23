@@ -4,7 +4,15 @@
 \alias{pg_weight_pred}
 \title{Predict spatially-varying ensemble weights at new locations}
 \usage{
-pg_weight_pred(pg_fit, X, space_id, coords, n_iter = NULL, debug = FALSE)
+pg_weight_pred(
+  pg_fit,
+  X,
+  space_id,
+  coords,
+  n_iter = NULL,
+  include_nugget = TRUE,
+  debug = FALSE
+)
 }
 \arguments{
 \item{pg_fit}{Ensemble fit object created with pg_ensemble()}
@@ -20,6 +28,12 @@ colnames(coords) == c("x", "y"), (N_pred, 2)}
 \item{n_iter}{Number of stored MCMC iterations to use. Must be <= the
 number of post-burn, post-thin iterations in pg_fit. Defaults to all
 of them.}
+
+\item{include_nugget}{If TRUE (default), the location-specific nugget is
+drawn and added to the kriged logits, giving the full predictive
+distribution of the weights at a new location. If FALSE, only the
+regression mean plus the kriged spatial component is used, which gives a
+smoother weight surface for mapping.}
 
 \item{debug}{If TRUE, also return draws of the kriged stick-breaking
 logits. Default FALSE.}
@@ -38,11 +52,13 @@ logit draws. Present only when debug = TRUE.}
 }
 }
 \description{
-Kriges the latent stick-breaking GPs (psi) from a fitted ensemble object
-to new locations and returns posterior draws of the ensemble weights, one
-draw per stored MCMC iteration. For intercept fits, the shared spatial
-intercept (delta) is kriged from the same iteration, so weight and delta
-draws are aligned by iteration.
+Kriges the latent spatial component (u) of the stick-breaking logits from a
+fitted ensemble object to new locations, adds the regression mean X beta,
+and returns posterior draws of the ensemble weights, one draw per stored
+MCMC iteration. The location-specific nugget is not included, since its
+expectation at an unobserved location is zero. For intercept fits, the
+shared spatial intercept (delta) is kriged from the same iteration, so
+weight and delta draws are aligned by iteration.
 }
 \examples{
 # pg_weight_pred()

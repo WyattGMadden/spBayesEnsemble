@@ -12,6 +12,7 @@ pg_pred(
   model_est,
   model_sd,
   n_iter = NULL,
+  include_nugget = TRUE,
   debug = FALSE
 )
 }
@@ -40,6 +41,12 @@ applied to model_est is applied to model_sd as well.}
 \item{n_iter}{Number of stored MCMC iterations to use. Must be <= the
 number of post-burn, post-thin iterations in pg_fit. Defaults to all
 of them.}
+
+\item{include_nugget}{If TRUE (default), the location-specific nugget is
+drawn and added to the kriged logits, giving the full predictive
+distribution of the weights at a new location. If FALSE, only the
+regression mean plus the kriged spatial component is used, which gives a
+smoother weight surface for mapping.}
 
 \item{debug}{If TRUE, also return the intermediary kriged surfaces used
 internally: the stick-breaking logits (logit1, ..., logit(M-1)) and,
