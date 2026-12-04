@@ -40,13 +40,13 @@ y_i \sim \sum_{m=1}^{M} w_m(s_i)\,
 \mathcal{N}\!\left(\hat{y}_{im} + \delta(s_i),\; \hat{\sigma}^2_{im}\right)
 ```
 
-The weights are built by stick-breaking:
+The weights are built by stick-breaking, for $1 < m < M$:
 
 ``` math
 \begin{aligned}
 w_1(s) &= v_1(s), \\
-w_m(s) &= v_m(s) \prod_{k \lt m} \bigl(1 - v_k(s)\bigr), \qquad 1 \lt m \lt M, \\
-w_M(s) &= \prod_{k \lt M} \bigl(1 - v_k(s)\bigr),
+w_m(s) &= v_m(s) \prod\nolimits_{k \lt m} \bigl(1 - v_k(s)\bigr), \\
+w_M(s) &= \prod\nolimits_{k \lt M} \bigl(1 - v_k(s)\bigr),
 \end{aligned}
 ```
 
@@ -123,8 +123,8 @@ for each member model:
     locations for `pg_pred()`.
 
 ``` r
-# pseudocode: fit_model() and predict_model() stand in for any
-# member model. Repeat for each member.
+# pseudocode: fit_model() and predict_model() stand in for any member model. 
+# Repeat for each member.
 
 fold <- sample(rep(1:10, length.out = max(dat$space_id)))[dat$space_id]
 
