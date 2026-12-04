@@ -286,7 +286,7 @@ for (v in c("pred", "pred_sd")) {
 }
 ```
 
-<!--
+```{asis, echo=FALSE}
 ## Citation
 
 If you use the example data or the member-model workflow, please cite:
@@ -303,4 +303,4 @@ The Bayesian ensemble approach was introduced in:
 > using satellite imagery and numerical model simulation. *Environmental
 > Research* 2019, 178, 108601.
 
--->
+```
