@@ -1,18 +1,18 @@
 
 <!-- README.md is generated from README.Rmd. Please edit that file -->
 
-# spSpatialBayes
+# spBayesEnsemble
 
 <!-- badges: start -->
 
-[![R-CMD-check](https://github.com/WyattGMadden/spSpatialBayes/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/WyattGMadden/spSpatialBayes/actions/workflows/R-CMD-check.yaml)
+[![R-CMD-check](https://github.com/WyattGMadden/spBayesEnsemble/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/WyattGMadden/spBayesEnsemble/actions/workflows/R-CMD-check.yaml)
 <!-- badges: end -->
 
 **spBayesEnsemble** R package provides functions for fitting and
 prediction of Bayesian ensembles with spatially varying
 covariate-dependent weights.
 
-The user inputs $M$ member models (estimates and standard deviates for
+The user inputs $M$ member models (estimates and standard deviations for
 each unique time/space combination) and spatial covariates for weight
 dependence. Spatial weight dependence can be modeled as a Gaussian
 Process (GP) or a Nearest Neighbor Gaussian process (NNGP) for
@@ -32,23 +32,31 @@ remotes::install_github("WyattGMadden/spBayesEnsemble")
 ## The model
 
 For observation $i$ at location $s_i$, with member predictive means
-$\hat{y}_{im}$ and standard deviations $\hat{\sigma}_{im}$
+$`\hat{y}_{im}`$ and standard deviations $`\hat{\sigma}_{im}`$
 ($m = 1, \dots, M$):
 
-$$
+``` math
 y_i \sim \sum_{m=1}^{M} w_m(s_i)\,
 \mathcal{N}\!\left(\hat{y}_{im} + \delta(s_i),\; \hat{\sigma}^2_{im}\right)
-$$
+```
 
-The weights are built by stick-breaking: $w_1(s) = v_1(s)$,
-$w_m(s) = v_m(s)\prod_{k<m}(1 - v_k(s))$, and
-$w_M(s) = \prod_{k<M}(1 - v_k(s))$, where
+The weights are built by stick-breaking:
 
-$$
+``` math
+\begin{aligned}
+w_1(s) &= v_1(s), \\
+w_m(s) &= v_m(s) \prod_{k<m} \bigl(1 - v_k(s)\bigr), \qquad 1 < m < M, \\
+w_M(s) &= \prod_{k<M} \bigl(1 - v_k(s)\bigr),
+\end{aligned}
+```
+
+where
+
+``` math
 \operatorname{logit} v_j(s) = \mathbf{x}(s)^\top \boldsymbol{\beta}_j + u_j(s) + \epsilon_j(s),
 \qquad u_j \sim \mathrm{GP}\!\left(0, \tau^2 K_\rho\right),
 \qquad \epsilon_j(s) \sim \mathcal{N}(0, \tau^2_\epsilon).
-$$
+```
 
 - $\mathbf{x}(s)$ holds optional location-level covariates for the
   weights (`X`).
@@ -77,9 +85,9 @@ dim(atl_grid)
 - **`atl_aqs`** contains daily PM<sub>2.5</sub> at 37 EPA Air Quality
   System (AQS) monitors, 2003–2005. Each row is one monitor-day. The
   ensemble is fitted to this data.
-- **`atl_grid`** contains 2400 12 km grid cells for June 2004. Each row
-  is one cell-day, and only cell-days with satellite AOD are included.
-  The ensemble predicts onto this data.
+- **`atl_grid`** contains 2400 grid cells (12 km) for June 2004. Each
+  row is one cell-day, and only cell-days with satellite AOD are
+  included. The ensemble predicts onto this data.
 
 Both datasets include coordinates (`x`, `y`, in km), land-use and
 meteorological covariates, and the predictive mean (`*_model_estimate`)
@@ -101,7 +109,7 @@ The script that builds both datasets is in
 [`data-raw/run_models.R`](data-raw/run_models.R).
 
 The map below shows each member’s predictions for one day (June 11,
-2004) with monitor observations plotted as circles
+2004) with monitor observations plotted as circles.
 
 <img src="man/figures/README-plot-data-day-1.png" alt="" width="100%" />
 
