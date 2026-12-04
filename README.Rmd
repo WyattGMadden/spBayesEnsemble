@@ -46,15 +46,15 @@ The weights are built by stick-breaking:
 ```math
 \begin{aligned}
 w_1(s) &= v_1(s), \\
-w_m(s) &= v_m(s) \prod_{k<m} \bigl(1 - v_k(s)\bigr), \qquad 1 < m < M, \\
-w_M(s) &= \prod_{k<M} \bigl(1 - v_k(s)\bigr),
+w_m(s) &= v_m(s) \prod_{k \lt m} \bigl(1 - v_k(s)\bigr), \qquad 1 \lt m \lt M, \\
+w_M(s) &= \prod_{k \lt M} \bigl(1 - v_k(s)\bigr),
 \end{aligned}
 ```
 
 where
 
 ```math
-\operatorname{logit} v_j(s) = \mathbf{x}(s)^\top \boldsymbol{\beta}_j + u_j(s) + \epsilon_j(s),
+\mathrm{logit}\, v_j(s) = \mathbf{x}(s)^\top \boldsymbol{\beta}_j + u_j(s) + \epsilon_j(s),
 \qquad u_j \sim \mathrm{GP}\!\left(0, \tau^2 K_\rho\right),
 \qquad \epsilon_j(s) \sim \mathcal{N}(0, \tau^2_\epsilon).
 ```
