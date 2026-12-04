@@ -104,11 +104,57 @@ and standard deviation (`*_model_sd`) from three member models:
 In `atl_aqs`, the member predictions are **out of sample**. They come
 from 10-fold spatial cross-validation, with folds assigned by monitor,
 so each monitor's predictions come from models that never saw that
-monitor. Member model predictions in `atl_grid` are from models fit on all monitor data and
-predicted onto the grid. The data are from the Atlanta example data in ensembleDownscaleR (see
-Madden et al., 2025). The script that builds both datasets is in
-[`data-raw/run_models.R`](data-raw/run_models.R).
+monitor. Fitting the ensemble to these out-of-fold predictions, as in stacking, 
+keeps the weights from favoring members whose in-sample fit overstates their accuracy,
+as is common for flexible models like BART. 
 
+
+Member model predictions in `atl_grid` are from models fit on all monitor data and
+predicted onto the grid. The data are from the Atlanta example data in ensembleDownscaleR (see
+Madden et al., 2025). 
+
+## Preparing member predictions from user data
+
+The ensemble is fitted to out-of-sample member predictions, made with
+spatial cross-validation. To prepare similar inputs for one's own data,
+for each member model:
+
+1. Assign monitors to folds.
+2. For each fold, fit the member on the other folds and predict the
+   held-out monitors, keeping both the predictive mean and SD.
+3. Refit the member on all monitors and predict at the prediction 
+   grid locations for `pg_pred()`.
+
+```{r, eval = FALSE}
+# pseudocode: fit_model() and predict_model() stand in for any
+# member model. Repeat for each member.
+
+fold <- sample(rep(1:10, length.out = max(dat$space_id)))[dat$space_id]
+
+for (k in 1:10) {
+  train <- fold != k
+  fit <- fit_model(dat[train, ])
+  p <- predict_model(fit, newdata = dat[!train, ])
+  dat$my_model_estimate[!train] <- p$mean
+  dat$my_model_sd[!train] <- p$sd
+}
+```
+`p$mean` and `p$sd` are the predictive mean and SD for each held-out
+observation. For a Bayesian member, these are the mean and SD of the
+posterior predictive distribution. For a frequentist member, they are
+the point prediction and the standard error of prediction.
+
+The [ensembleDownscaleR](https://github.com/WyattGMadden/ensembleDownscaleR)
+R package, which fits the GRM downscalers used as members in the example
+data, can handle parts of this: `create_cv(..., type = "spatial")`
+assigns monitors to folds (step 1) for any member, and for GRM members,
+`grm_cv()` uses those folds to return the out-of-sample means and SDs
+(step 2).
+
+`pg_ensemble()` requires every member's mean and SD for every
+observation. Drop observations with a missing value in `model_est` or
+`model_sd`, then renumber `space_id` so it runs `1, ..., S` with no
+gaps.
 
 
 ```{r plot-helpers, include = FALSE}
