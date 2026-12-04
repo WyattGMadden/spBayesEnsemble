@@ -289,9 +289,6 @@ for (v in c("pred", "pred_sd")) {
 <!--
 ## Citation
 
-<!-- TODO: add the methods paper / preprint for this package when
-available. -->
-
 If you use the example data or the member-model workflow, please cite:
 
 > Madden, W.G.; Qi, M.; Liu, Y.; Chang, H.H. ensembleDownscaleR: R
