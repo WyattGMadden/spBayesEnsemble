@@ -6,7 +6,7 @@
 #' (ie. if the monitor is within a 12km x 12km grid square for which CMT data is available).
 #'
 #' @format ## `cmaq_aqs_matched`
-#' A data frame with 11,404 rows and 16 columns:
+#' A data frame with 6,231 rows and 26 columns:
 #' \describe{
 #'   \item{time_id}{Week identifier}
 #'   \item{space_id}{Location identifier}
@@ -17,7 +17,7 @@
 #'   \item{forestcover}{Percentage of forest cover spatial covariate (2001 National Land Cover database)}
 #'   \item{hwy_length}{Sum of major roadway length spatial covariate (2001 National Land Cover database)}
 #'   \item{lim_hwy_length}{Sum of major roadway length spatial covariate (2001 National Land Cover database)}
-#'   \item{lim_hwy_length}{Sum of local roadway lengths spatial covariate (2001 National Land Cover database)}
+#'   \item{local_rd_length}{Sum of local roadway lengths spatial covariate (2001 National Land Cover database)}
 #'   \item{point_emi_any}{Indicator of PM2.5 primary emission point source spatial covariate (2002 USEPA National Emissions Inventory)}
 #'   \item{tmp}{Temperature spatio-temporal covariate (North American Land Data Assimilation Systems)}
 #'   \item{wind}{Wind spatio-temporal covariate (North American Land Data Assimilation Systems)}
@@ -34,7 +34,7 @@
 #'   ...
 #' }
 #' @source <https://www.nature.com/articles/jes201390>
-"la_aqs"
+"atl_aqs"
 
 
 #' Community Multiscale Air Quality (CMAQ) Chemical Transport Model (CMT) Data For Atlanta Metro Area, June 2004
@@ -44,7 +44,7 @@
 #' Each row of the data is a unique location/day. 
 #'
 #' @format ## `cmaq_full`
-#' A data frame with 72,000 rows and 15 columns:
+#' A data frame with 30,026 rows and 25 columns:
 #' \describe{
 #'   \item{time_id}{Week identifier}
 #'   \item{space_id}{Location identifier}
@@ -54,7 +54,7 @@
 #'   \item{forestcover}{Percentage of forest cover spatial covariate (2001 National Land Cover database)}
 #'   \item{hwy_length}{Sum of major roadway length spatial covariate (2001 National Land Cover database)}
 #'   \item{lim_hwy_length}{Sum of major roadway length spatial covariate (2001 National Land Cover database)}
-#'   \item{lim_hwy_length}{Sum of local roadway lengths spatial covariate (2001 National Land Cover database)}
+#'   \item{local_rd_length}{Sum of local roadway lengths spatial covariate (2001 National Land Cover database)}
 #'   \item{point_emi_any}{Indicator of PM2.5 primary emission point source spatial covariate (2002 USEPA National Emissions Inventory)}
 #'   \item{tmp}{Temperature spatio-temporal covariate (North American Land Data Assimilation Systems)}
 #'   \item{wind}{Wind spatio-temporal covariate (North American Land Data Assimilation Systems)}
@@ -71,5 +71,6 @@
 #'   ...
 #' }
 #' @source <https://www.nature.com/articles/jes201390>
-"la_grid"
+"atl_grid"
+
 
