@@ -223,24 +223,3 @@ Kriged weight surfaces on the grid (constant over time):
 Ensemble prediction and predictive SD for June 11, 2004:
 
 <img src="man/figures/README-plot-grid-pred-1.png" alt="" width="100%" />
-
-<!--
-## Citation
-&#10;<!-- TODO: add the methods paper / preprint for this package when
-available. -->
-
-If you use the example data or the member-model workflow, please cite:
-
-> Madden, W.G.; Qi, M.; Liu, Y.; Chang, H.H. ensembleDownscaleR: R
-> Package for Bayesian Ensemble Averaging of PM<sub>2.5</sub>
-> Geostatistical Downscalers. *Remote Sensing* 2025, 17, 1941.
-> <https://doi.org/10.3390/rs17111941>
-
-The Bayesian ensemble approach was introduced in:
-
-> Murray, N.L.; Holmes, H.A.; Liu, Y.; Chang, H.H. A Bayesian ensemble
-> approach to combine PM<sub>2.5</sub> estimates from statistical models
-> using satellite imagery and numerical model simulation. *Environmental
-> Research* 2019, 178, 108601.
-
-–\>
