@@ -7,7 +7,8 @@ knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
   fig.path = "man/figures/README-",
-  out.width = "100%"
+  out.width = "100%",
+  dpi = 300
 )
 ```
 # spBayesEnsemble
@@ -121,7 +122,7 @@ blank_map <- function(main) {
   plot(atl_grid$x, atl_grid$y, type = "n", asp = 1, axes = FALSE,
        xlab = "", ylab = "", main = main)
 }
-cells <- function(x, y, col, size = 12.6) {  # 12 km cells, slight overlap
+cells <- function(x, y, col, size = 14) {  # 12 km cells, slight overlap
   rect(x - size / 2, y - size / 2, x + size / 2, y + size / 2,
        col = col, border = NA)
 }
