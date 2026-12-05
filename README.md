@@ -36,8 +36,8 @@ $`\hat{y}_{im}`$ and standard deviations $`\hat{\sigma}_{im}`$
 ($m = 1, \dots, M$):
 
 ``` math
-y_i \sim \sum_{m=1}^{M} w_m(s_i)\,
-\mathcal{N}\!\left(\hat{y}_{im} + \delta(s_i),\; \hat{\sigma}^2_{im}\right)
+p(y_i) = \sum_{m=1}^{M} w_m(s_i)\,
+\mathcal{N}\!\left(y_i \mid \hat{y}_{im} + \delta(s_i),\; \hat{\sigma}^2_{im}\right)
 ```
 
 The weights are built by stick-breaking:
@@ -50,7 +50,7 @@ w_M(s) &= \prod_{k \lt M} \bigl(1 - v_k(s)\bigr),
 \end{aligned}
 ```
 
-where
+where, for $j = 1, \dots, M-1$,
 
 ``` math
 \mathrm{logit}\, v_j(s) = \mathbf{x}(s)^\top \boldsymbol{\beta}_j + u_j(s) + \epsilon_j(s),
@@ -63,8 +63,10 @@ where
 - $K_\rho$ is an exponential (default), Matérn, or user-supplied
   covariance function (`covariance`, `matern_nu`, `covariance_kernel`).
 - $\delta(s)$ is an optional spatial intercept shared by all members
-  (`intercept = TRUE`). It corrects spatially varying bias common to
-  every member, and it is set to 0 when `intercept = FALSE`.
+  (`intercept = TRUE`), with
+  $\delta \sim \mathrm{GP}(0, \tau^2_\delta K_{\rho_\delta})$. It
+  corrects spatially varying bias common to every member, and it is set
+  to 0 when `intercept = FALSE`.
 - The weights vary in space only. Repeated observations at a location
   (for example, different days at one monitor) share the same weights.
 
