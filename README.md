@@ -40,13 +40,13 @@ y_i \sim \sum_{m=1}^{M} w_m(s_i)\,
 \mathcal{N}\!\left(\hat{y}_{im} + \delta(s_i),\; \hat{\sigma}^2_{im}\right)
 ```
 
-The weights are built by stick-breaking, for $1 < m < M$:
+The weights are built by stick-breaking:
 
 ``` math
 \begin{aligned}
 w_1(s) &= v_1(s), \\
-w_m(s) &= v_m(s) \prod\nolimits_{k \lt m} \bigl(1 - v_k(s)\bigr), \\
-w_M(s) &= \prod\nolimits_{k \lt M} \bigl(1 - v_k(s)\bigr),
+w_m(s) &= v_m(s) \prod_{k \lt m} \bigl(1 - v_k(s)\bigr), \qquad 1 \lt m \lt M, \\
+w_M(s) &= \prod_{k \lt M} \bigl(1 - v_k(s)\bigr),
 \end{aligned}
 ```
 
@@ -108,7 +108,13 @@ overstates their accuracy, as is common for flexible models like BART.
 
 Member model predictions in `atl_grid` are from models fit on all
 monitor data and predicted onto the grid. The data are from the Atlanta
-example data in ensembleDownscaleR (see Madden et al., 2025).
+example data in ensembleDownscaleR ([Madden et al.,
+2025](https://doi.org/10.3390/rs17111941)).
+
+The map below shows each member’s predictions for one day (June 11,
+2004) with monitor observations plotted as circles.
+
+<img src="man/figures/README-plot-data-day-1.png" alt="" width="100%" />
 
 ## Preparing member predictions from user data
 
@@ -154,11 +160,6 @@ assigns monitors to folds (step 1) for any member, and for GRM members,
 observation. Drop observations with a missing value in `model_est` or
 `model_sd`, then renumber `space_id` so it runs `1, ..., S` with no
 gaps.
-
-The map below shows each member’s predictions for one day (June 11,
-2004) with monitor observations plotted as circles.
-
-<img src="man/figures/README-plot-data-day-1.png" alt="" width="100%" />
 
 ## Fitting the ensemble
 
@@ -218,8 +219,8 @@ Posterior mean weights at the monitors:
 `pg_pred()` kriges the weights (and $\delta(s)$, if fitted) to new
 locations and combines the members’ predictive distributions there. The
 inputs follow the same rules as `pg_ensemble()`: `space_id`, `coords`,
-`model_est`, and `model_sd` have one row per prediction row, and `X` has
-one row per unique prediction location, sorted by `space_id`.
+`model_est`, and `model_sd` have one row per prediction, and `X` has one
+row per unique prediction location, sorted by `space_id`.
 
 If the column names of `model_est` include all of `pg_fit$model_names`,
 columns are matched by name. Otherwise, as here, they are taken **in the
