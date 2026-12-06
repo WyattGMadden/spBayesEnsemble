@@ -87,11 +87,11 @@ dim(atl_grid)
 
 - **`atl_aqs`** contains daily PM<sub>2.5</sub> at
   `r length(unique(atl_aqs$space_id))` EPA Air Quality System (AQS)
-  monitors, 2003–2005. Each row is one monitor-day. The ensemble is
+  monitors, 2003–2005. Each row is one monitor-day. In the below example, the ensemble is
   fitted to this data.
 - **`atl_grid`** contains `r length(unique(atl_grid$space_id))` grid cells (12 km)
   for June 2004. Each row is one cell-day, and only cell-days with
-  satellite AOD are included. The ensemble predicts onto this data.
+  satellite AOD are included. In the below example, the ensemble predicts onto this data.
 
 Both datasets include coordinates (`x`, `y`, in km), land-use and
 meteorological covariates, and the predictive mean (`*_model_estimate`)
@@ -103,12 +103,16 @@ and standard deviation (`*_model_sd`) from three member models:
 | `modisgrm` | GRM downscaler with MODIS aerosol optical depth (AOD) as the primary predictor |
 | `bart`     | Bayesian additive regression trees (BART, via `dbarts`) on all covariates and coordinates |
 
-In `atl_aqs`, the member predictions are **out of sample**. They come
+In `atl_aqs`, the member predictions are out of sample. They come
 from 10-fold spatial cross-validation, with folds assigned by monitor,
 so each monitor's predictions come from models that never saw that
-monitor. Fitting the ensemble to these out-of-fold predictions, as in stacking, 
+monitor. 
+Fitting the ensemble to these out-of-fold predictions, as in stacking, 
 keeps the weights from favoring members whose in-sample fit overstates their accuracy,
-as is common for flexible models like BART. 
+as is common for flexible models like BART. Fitting the ensemble to these 
+out-of-fold predictions, as in stacking, keeps the weights from favoring 
+members whose in-sample fit overstates their accuracy. 
+Flexible models such as BART are especially prone to this.
 
 
 Member model predictions in `atl_grid` are from models fit on all monitor data and
